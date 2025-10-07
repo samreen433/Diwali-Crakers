@@ -1,0 +1,932 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Standard Fireworks — Diwali Catalog</title>
+
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <!-- jsPDF CDN for client-side PDF generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+  <!-- qrcode.js (optional) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+
+  <style>
+    :root{
+      --bg:#fff7ed;
+      --card:#fff;
+      --muted:#6b6b6b;
+      --accent-orange:#ff6a00;
+      --accent-gold:#f4c542;
+      --accent-purple:#5b2b8a;
+      --glass: rgba(255,255,255,0.6);
+      --shadow: 0 6px 18px rgba(88,40,8,0.08);
+      --radius:12px;
+      --max-width:1100px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:'Poppins',system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;
+      background: linear-gradient(180deg, #fff7ed 0%, #fff3e0 50%, #fff9fb 100%);
+      color:#333;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding:16px;
+      display:flex;
+      justify-content:center;
+    }
+
+    /* Container */
+    .app{
+      width:100%;
+      max-width:var(--max-width);
+    }
+
+    /* Top banner */
+    .top-banner{
+      background: linear-gradient(90deg,var(--accent-orange),var(--accent-gold));
+      border-radius:10px;
+      color:white;
+      padding:12px 16px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      box-shadow:var(--shadow);
+      margin-bottom:16px;
+    }
+    .top-banner .title{font-weight:700; display:flex; align-items:center; gap:10px}
+    .top-banner .cta{
+      background: rgba(255,255,255,0.12);
+      border:1px solid rgba(255,255,255,0.18);
+      padding:8px 12px;
+      border-radius:8px;
+      cursor:pointer;
+      font-weight:600;
+      transition:transform .18s ease, background .18s;
+    }
+    .top-banner .cta:hover{transform:translateY(-2px); background:rgba(255,255,255,0.18)}
+
+    /* Layout */
+    .main{
+      display:grid;
+      grid-template-columns:1fr 360px;
+      gap:18px;
+      align-items:start;
+    }
+    @media (max-width:900px){
+      .main{grid-template-columns:1fr}
+    }
+
+    /* Catalog */
+    .catalog{
+      background:linear-gradient(180deg, rgba(255,255,255,0.85), rgba(255,255,255,0.95));
+      padding:16px;
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+    }
+    .catalog header{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px}
+    .catalog h2{margin:0; font-size:1.25rem; color:var(--accent-purple)}
+    .catalog .grid{
+      display:grid;
+      grid-template-columns:repeat(2,1fr);
+      gap:12px;
+    }
+    @media (max-width:600px){ .catalog .grid{grid-template-columns:1fr} }
+
+    /* Product card */
+    .card{
+      background:var(--card);
+      border-radius:12px;
+      overflow:hidden;
+      display:flex;
+      flex-direction:column;
+      transition:transform .18s ease, box-shadow .18s ease;
+      border:1px solid rgba(0,0,0,0.03);
+    }
+    .card:hover{transform:translateY(-6px); box-shadow:0 12px 30px rgba(88,40,8,0.08)}
+    .card .media{
+      width:100%;
+      aspect-ratio:4/3;
+      background:#f2e9df;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      position:relative;
+    }
+    .card img{width:100%;height:100%;object-fit:cover; display:block}
+    .card .body{
+      padding:12px;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      flex:1;
+    }
+    .product-name{font-weight:600; color:#2b1b33}
+    .product-desc{font-size:0.9rem; color:var(--muted)}
+    .price-row{display:flex; align-items:center; justify-content:space-between; gap:8px}
+    .price{font-weight:700; color:var(--accent-orange)}
+    .btn{
+      appearance:none;
+      border:0;
+      padding:8px 12px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:600;
+      transition:transform .12s ease;
+      background:linear-gradient(90deg,var(--accent-orange),var(--accent-gold));
+      color:white;
+      box-shadow: 0 6px 12px rgba(252,121,25,0.12);
+    }
+    .btn:active{transform:translateY(1px)}
+    .btn.secondary{
+      background:transparent;
+      color:var(--accent-purple);
+      border:1px dashed rgba(91,43,138,0.12);
+    }
+
+    /* Cart (aside) */
+    .cart{
+      position:relative;
+      background:linear-gradient(180deg, rgba(255,255,255,0.95), rgba(255,255,255,0.9));
+      padding:14px;
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      height:100%;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+    .cart header{display:flex; align-items:center; justify-content:space-between; gap:8px}
+    .cart .items{overflow:auto; max-height:420px; padding-right:6px; display:flex; flex-direction:column; gap:8px}
+    .cart .empty{color:var(--muted); padding:12px; text-align:center}
+    .cart .cart-item{
+      display:flex; gap:10px; align-items:center; padding:8px; border-radius:10px; background:linear-gradient(180deg,#fff,#fffefc);
+      border:1px solid rgba(0,0,0,0.03);
+    }
+    .cart .cart-item img{width:64px;height:48px; object-fit:cover; border-radius:8px}
+    .cart .ci-info{flex:1}
+    .qty-controls{display:flex; align-items:center; gap:6px}
+    .qty-controls button{width:34px;height:28px;border-radius:8px;border:1px solid rgba(0,0,0,0.06); background:white; cursor:pointer}
+    .totals{margin-top:auto; display:flex; flex-direction:column; gap:8px}
+    .totals .row{display:flex; justify-content:space-between; color:#333; font-weight:600}
+    .checkout-actions{display:flex; gap:8px; flex-wrap:wrap}
+    .note{font-size:0.9rem; color:var(--muted)}
+
+    /* Modal overlay for checkout */
+    .modal-backdrop{
+      position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:linear-gradient(180deg, rgba(0,0,0,0.2), rgba(0,0,0,0.35));
+      z-index:40;
+    }
+    .modal{
+      background:linear-gradient(180deg, white, #fffaf6);
+      width:95%; max-width:720px; border-radius:12px; padding:18px; box-shadow:0 20px 60px rgba(45,22,5,0.2);
+      max-height:92vh; overflow:auto;
+    }
+    .modal header{display:flex; align-items:center; justify-content:space-between; gap:8px}
+    form .field{display:flex; flex-direction:column; gap:6px; margin-bottom:10px}
+    input[type="text"], input[type="tel"], textarea{
+      padding:10px; border-radius:8px; border:1px solid rgba(0,0,0,0.06); font-size:0.95rem;
+      background:white;
+    }
+    textarea{min-height:80px; resize:vertical}
+    .small{font-size:0.85rem; color:var(--muted)}
+
+    /* QR card */
+    .qr-card{display:flex; align-items:center; gap:12px; justify-content:space-between; padding:10px; border-radius:10px; background:linear-gradient(90deg, rgba(91,43,138,0.05), rgba(255,255,255,0.03)); border:1px solid rgba(91,43,138,0.04)}
+    .qr-actions{display:flex; gap:8px}
+
+    /* Footer */
+    footer{
+      margin-top:14px; text-align:center; color:var(--muted); font-size:0.9rem;
+    }
+
+    /* Decorative sparkles/diyas (subtle) */
+    .decor{
+      position:absolute; pointer-events:none;
+    }
+    /* accessibility focus */
+    :focus{outline:3px solid rgba(91,43,138,0.12); outline-offset:2px}
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- Top banner -->
+    <div class="top-banner" role="banner" aria-live="polite">
+      <div class="title" aria-hidden="true">
+        <span style="font-size:1.1rem">💥</span>
+        <div>
+          <div style="font-weight:700;">Happy Diwali! Shop Your Favorite Crackers 🎆</div>
+          <div style="font-size:0.85rem; opacity:0.95;">Bright deals for festive lights — Standard Fireworks</div>
+        </div>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:10px;">
+        <button class="cta" id="viewCatalogBtn">View Catalog</button>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button id="cartToggle" class="cta" aria-expanded="false" aria-controls="cartPanel">
+            🧾 Cart <span id="cartBadge" style="background:rgba(255,255,255,0.18); padding:4px 7px; border-radius:999px; margin-left:6px; font-weight:700;">0</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main area -->
+    <main class="main" id="mainContent" role="main">
+      <!-- Catalog -->
+      <section class="catalog" aria-labelledby="catalogHeading">
+        <header>
+          <h2 id="catalogHeading">Diwali Catalog — Standard Fireworks</h2>
+          <div class="note">Free GST invoice. Generate PDF invoice at checkout.</div>
+        </header>
+
+        <div class="grid" id="productGrid" aria-live="polite"></div>
+      </section>
+
+      <!-- Cart / Aside -->
+      <aside class="cart" id="cartPanel" aria-labelledby="cartHeading" role="region">
+        <header>
+          <div>
+            <h3 id="cartHeading" style="margin:0; color:var(--accent-purple)">Your Cart</h3>
+            <div class="small">Items added will persist in this browser session</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px">
+            <button id="clearCartBtn" class="btn secondary" title="Clear cart">Clear</button>
+          </div>
+        </header>
+
+        <div class="items" id="cartItems" tabindex="0" aria-live="polite"></div>
+
+        <div class="totals" aria-hidden="false">
+          <div class="row"><span>Subtotal</span><span id="subtotal">₹0</span></div>
+          <div class="row"><span>GST (included)</span><span id="gst">₹0</span></div>
+          <div class="row" style="font-size:1.1rem"><span>Total</span><span id="grandTotal">₹0</span></div>
+
+          <div class="checkout-actions">
+            <button id="checkoutBtn" class="btn" aria-haspopup="dialog">Proceed to Checkout</button>
+            <button id="downloadInvoiceBtn" class="btn secondary" title="Download quick invoice" disabled>Quick Invoice (PDF)</button>
+          </div>
+          <div class="note" id="waNote" style="margin-top:6px;">
+            WhatsApp deep links cannot attach files automatically. Generate PDF then use <strong>Send via WhatsApp</strong> at checkout to open chat and attach file manually.
+          </div>
+
+          <div style="margin-top:12px;" class="qr-card" aria-hidden="false">
+            <div style="display:flex; gap:10px; align-items:center;">
+              <div>
+                <div class="small">App QR (optional)</div>
+                <div style="font-weight:600; color:var(--accent-purple)">Generate QR for hosted URL</div>
+              </div>
+              <div id="qrPreview" aria-hidden="true" style="width:84px; height:84px; display:grid; place-items:center;"></div>
+            </div>
+            <div class="qr-actions">
+              <input id="qrInput" type="text" class="small" aria-label="App URL for QR" placeholder="https://your-site.netlify.app" style="padding:8px; border-radius:8px; border:1px solid rgba(0,0,0,0.06);">
+              <button id="genQrBtn" class="btn secondary">Generate</button>
+              <button id="downloadQrBtn" class="btn" disabled>Download</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Footer -->
+    <footer role="contentinfo">
+      <div style="margin-top:10px">Celebrate Diwali responsibly • Standard Fireworks</div>
+    </footer>
+
+    <!-- Checkout Modal -->
+    <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-hidden="true">
+      <div class="modal" role="document">
+        <header>
+          <h3 style="margin:0">Checkout — Standard Fireworks</h3>
+          <div>
+            <button id="closeModal" class="btn secondary">Close</button>
+          </div>
+        </header>
+
+        <section aria-labelledby="orderSummary">
+          <h4 id="orderSummary" style="margin-top:12px">Order Summary</h4>
+          <div id="checkoutItems" style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;"></div>
+
+          <form id="checkoutForm" novalidate>
+            <div class="field">
+              <label for="custName">Customer name (required)</label>
+              <input id="custName" name="custName" type="text" required aria-required="true" placeholder="e.g., Rahul Sharma">
+            </div>
+            <div class="field">
+              <label for="custPhone">Phone (required)</label>
+              <input id="custPhone" name="custPhone" type="tel" required aria-required="true" placeholder="10-digit mobile number">
+            </div>
+            <div class="field">
+              <label for="custAddr">Delivery address (required)</label>
+              <textarea id="custAddr" name="custAddr" required aria-required="true" placeholder="Full delivery address, landmark, PIN code"></textarea>
+            </div>
+
+            <div style="display:flex; gap:8px; align-items:center; margin-top:6px;">
+              <button type="button" id="generatePdfBtn" class="btn" disabled>Generate & Download Invoice (PDF)</button>
+              <button type="button" id="sendWhatsAppBtn" class="btn secondary" disabled>Send via WhatsApp</button>
+              <div class="small" style="margin-left:6px; max-width:250px;">(After downloading invoice, open WhatsApp to attach the PDF manually — file attachment can't be automated.)</div>
+            </div>
+          </form>
+        </section>
+      </div>
+    </div>
+
+    <!-- Decorative SVGs (subtle) -->
+    <svg class="decor" width="0" height="0" aria-hidden="true"></svg>
+  </div>
+
+  <script>
+    // Wait until DOM and libraries (like jsPDF) are available
+    document.addEventListener('DOMContentLoaded', () => {
+      /******************************************************************
+       * Data: Product catalog
+       * Using placeholder images via via.placeholder.com so this single-file
+       * app works offline/online. Prices in ₹.
+       ******************************************************************/
+      const PRODUCTS = [
+        { id: 'p1', name: 'Sparklers', price: 49, desc: 'Handheld bright sparkles', img: 'https://bijili.s3.ap-south-1.amazonaws.com/product/quick-order/bij_051q.jpg' },
+        { id: 'p2', name: 'Flower Pot', price: 79, desc: 'Colorful ground fountain', img: 'https://via.placeholder.com/600x450?text=Flower+Pot' },
+        { id: 'p3', name: 'Rocket Pack', price: 249, desc: 'High-flying rockets (pack)', img: 'https://via.placeholder.com/600x450?text=Rocket+Pack' },
+        { id: 'p4', name: 'Ground Spinner', price: 129, desc: '360° colorful spins', img: 'https://via.placeholder.com/600x450?text=Ground+Spinner' },
+        { id: 'p5', name: 'Crackling Bomb', price: 199, desc: 'Loud crackle effect', img: 'https://via.placeholder.com/600x450?text=Crackling+Bomb' },
+        { id: 'p6', name: 'Chakra Wheel', price: 149, desc: 'Spinning chakra wheel', img: 'https://via.placeholder.com/600x450?text=Chakra+Wheel' },
+        { id: 'p7', name: 'Multi-color Fountain', price: 299, desc: 'Tall multicolor fountain', img: 'https://via.placeholder.com/600x450?text=Multi-color+Fountain' },
+        { id: 'p8', name: 'Assorted Combo Pack', price: 499, desc: 'Best-seller mixed pack', img: 'https://via.placeholder.com/600x450?text=Assorted+Combo+Pack' },
+        { id: 'p9', name: 'Glow Candles', price: 59, desc: 'Festive glow candles (6pc)', img: 'https://via.placeholder.com/600x450?text=Glow+Candles' },
+        { id: 'p10', name: 'Celebration Cakes', price: 349, desc: 'Low-smoke decorative cakes', img: 'https://via.placeholder.com/600x450?text=Celebration+Cakes' }
+      ];
+
+      // Business static details to be used in invoice PDF
+      const BUSINESS = {
+        name: 'Standard Fireworks',
+        slogan: 'Brings lights & cheers to your home.',
+        dates: '18–21 October',
+        address: 'Road No.1, Cyber Village, Kondapur, Near High Tension Circle.',
+        phone: '9390893815'
+      };
+
+      /******************************************************************
+       * State: cart persisted to localStorage as 'sf_cart'
+       ******************************************************************/
+      const STORAGE_KEY = 'sf_cart_v1';
+      let cart = loadCart();
+
+      /******************************************************************
+       * Helper utilities
+       ******************************************************************/
+      function formatINR(n){
+        return '₹' + Number(n).toLocaleString('en-IN', {maximumFractionDigits:0});
+      }
+
+      function saveCart(){
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
+        renderCart();
+      }
+
+      function loadCart(){
+        try{
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if(raw) return JSON.parse(raw);
+        } catch(e){
+          console.error('Error reading cart from storage', e);
+        }
+        return {}; // mapping productId -> quantity
+      }
+
+      function getCartItemsDetailed(){
+        // Returns array of { product, qty, lineTotal }
+        return Object.keys(cart).map(pid => {
+          const prod = PRODUCTS.find(p=>p.id===pid);
+          const qty = cart[pid];
+          return { product: prod, qty: qty, lineTotal: prod.price * qty };
+        });
+      }
+
+      function cartCount(){
+        return Object.values(cart).reduce((a,b)=>a+b, 0);
+      }
+
+      function cartSubtotal(){
+        return getCartItemsDetailed().reduce((s,it)=>s + it.lineTotal, 0);
+      }
+
+      /******************************************************************
+       * Render: Products & Cart
+       ******************************************************************/
+      const productGrid = document.getElementById('productGrid');
+      const cartItemsEl = document.getElementById('cartItems');
+      const subtotalEl = document.getElementById('subtotal');
+      const grandTotalEl = document.getElementById('grandTotal');
+      const gstEl = document.getElementById('gst');
+      const cartBadge = document.getElementById('cartBadge');
+      const checkoutBtn = document.getElementById('checkoutBtn');
+      const downloadInvoiceBtn = document.getElementById('downloadInvoiceBtn');
+      const clearCartBtn = document.getElementById('clearCartBtn');
+
+      // Build product cards
+      function renderProducts(){
+        productGrid.innerHTML = '';
+        PRODUCTS.forEach(p=>{
+          const card = document.createElement('article');
+          card.className = 'card';
+          card.setAttribute('aria-labelledby', 'prod-'+p.id);
+
+          card.innerHTML = `
+            <div class="media" role="img" aria-label="${escapeHtml(p.name)} image">
+              <img src="${escapeHtml(p.img)}" alt="${escapeHtml(p.name)}" loading="lazy">
+            </div>
+            <div class="body">
+              <div>
+                <div class="product-name" id="prod-${p.id}">${escapeHtml(p.name)}</div>
+                <div class="product-desc">${escapeHtml(p.desc)}</div>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+                <div class="price-row">
+                  <div class="price">${formatINR(p.price)}</div>
+                </div>
+                <div id="action-${p.id}"></div>
+              </div>
+            </div>
+          `;
+
+          // Add "Add to cart" or quantity controls depending on cart
+          const actionEl = card.querySelector('#action-'+p.id);
+          updateProductAction(actionEl, p.id);
+
+          productGrid.appendChild(card);
+        });
+      }
+
+      // Update product action area (Add to Cart or qty controls)
+      function updateProductAction(container, pid){
+        const qty = cart[pid] || 0;
+        container.innerHTML = '';
+        if(qty > 0){
+          container.innerHTML = `
+            <div class="qty-controls" aria-label="Quantity controls for product ${pid}">
+              <button data-pid="${pid}" class="dec" aria-label="Decrease quantity">−</button>
+              <div style="min-width:34px; text-align:center; font-weight:700;">${qty}</div>
+              <button data-pid="${pid}" class="inc" aria-label="Increase quantity">+</button>
+            </div>
+          `;
+        } else {
+          const btn = document.createElement('button');
+          btn.className = 'btn';
+          btn.textContent = 'Add to Cart';
+          btn.setAttribute('aria-label', 'Add '+pid+' to cart');
+          btn.addEventListener('click', () => {
+            addToCart(pid, 1);
+          });
+          container.appendChild(btn);
+        }
+
+        // Attach inc/dec listeners if present
+        const inc = container.querySelector('.inc');
+        const dec = container.querySelector('.dec');
+        if(inc) inc.addEventListener('click', ()=> addToCart(pid, 1));
+        if(dec) dec.addEventListener('click', ()=> addToCart(pid, -1));
+      }
+
+      // Render cart aside area
+      function renderCart(){
+        // Update badge
+        cartBadge.textContent = cartCount();
+
+        // Render list
+        cartItemsEl.innerHTML = '';
+        const items = getCartItemsDetailed();
+        if(items.length === 0){
+          cartItemsEl.innerHTML = `<div class="empty">Your cart is empty. Add festive crackers to get started.</div>`;
+          downloadInvoiceBtn.disabled = true;
+          checkoutBtn.disabled = true;
+        } else {
+          items.forEach(({product, qty}) => {
+            const div = document.createElement('div');
+            div.className = 'cart-item';
+            div.innerHTML = `
+              <img src="${escapeHtml(product.img)}" alt="${escapeHtml(product.name)}">
+              <div class="ci-info">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <div style="font-weight:700">${escapeHtml(product.name)}</div>
+                  <div style="font-weight:700; color:var(--accent-orange)">${formatINR(product.price)}</div>
+                </div>
+                <div class="small" style="color:var(--muted)">${escapeHtml(product.desc)}</div>
+                <div style="display:flex; align-items:center; gap:8px; margin-top:8px;">
+                  <div class="qty-controls" data-pid="${product.id}">
+                    <button class="dec" aria-label="Decrease quantity">−</button>
+                    <span style="min-width:30px; display:inline-block; text-align:center; font-weight:700;">${qty}</span>
+                    <button class="inc" aria-label="Increase quantity">+</button>
+                  </div>
+                  <button class="btn secondary remove" data-pid="${product.id}">Remove</button>
+                </div>
+              </div>
+            `;
+            // attach listeners
+            div.querySelector('.qty-controls .inc').addEventListener('click', ()=> addToCart(product.id, 1));
+            div.querySelector('.qty-controls .dec').addEventListener('click', ()=> addToCart(product.id, -1));
+            div.querySelector('.remove').addEventListener('click', ()=> {
+              removeFromCart(product.id);
+            });
+
+            cartItemsEl.appendChild(div);
+          });
+
+          downloadInvoiceBtn.disabled = false;
+          checkoutBtn.disabled = false;
+        }
+
+        // Totals
+        const subtotal = cartSubtotal();
+        // For simplicity we will show GST included shown as 0 (or if you want compute: 18% etc.)
+        const gst = 0; // placeholder as "included"
+        subtotalEl.textContent = formatINR(subtotal);
+        gstEl.textContent = formatINR(gst);
+        grandTotalEl.textContent = formatINR(subtotal + gst);
+
+        // Update product cards' action areas
+        PRODUCTS.forEach(p=>{
+          const actionEl = document.querySelector('#action-'+p.id);
+          if(actionEl) updateProductAction(actionEl, p.id);
+        });
+      }
+
+      /******************************************************************
+       * Cart manipulation functions
+       ******************************************************************/
+      function addToCart(pid, delta){
+        const prod = PRODUCTS.find(p=>p.id===pid);
+        if(!prod) return;
+        const prev = cart[pid] || 0;
+        const next = prev + delta;
+        if(next <= 0){
+          delete cart[pid];
+        } else {
+          cart[pid] = next;
+        }
+        saveCart();
+      }
+
+      function removeFromCart(pid){
+        delete cart[pid];
+        saveCart();
+      }
+
+      function clearCart(){
+        cart = {};
+        saveCart();
+      }
+
+      /******************************************************************
+       * Checkout & PDF generation (jsPDF)
+       ******************************************************************/
+      const modalBackdrop = document.getElementById('modalBackdrop');
+      const closeModal = document.getElementById('closeModal');
+      const checkoutItemsEl = document.getElementById('checkoutItems');
+      const generatePdfBtn = document.getElementById('generatePdfBtn');
+      const sendWhatsAppBtn = document.getElementById('sendWhatsAppBtn');
+
+      // Open checkout modal & populate items
+      function openCheckout(){
+        if(cartCount() === 0){
+          alert('Your cart is empty. Please add items before checkout.');
+          return;
+        }
+        modalBackdrop.style.display = 'flex';
+        modalBackdrop.setAttribute('aria-hidden', 'false');
+        document.getElementById('custName').focus();
+        renderCheckoutItems();
+        validateCheckoutForm(); // update generate/send button states
+      }
+
+      function closeCheckout(){
+        modalBackdrop.style.display = 'none';
+        modalBackdrop.setAttribute('aria-hidden', 'true');
+      }
+
+      function renderCheckoutItems(){
+        checkoutItemsEl.innerHTML = '';
+        const items = getCartItemsDetailed();
+        items.forEach(({product, qty, lineTotal}) => {
+          const el = document.createElement('div');
+          el.style.display = 'flex';
+          el.style.justifyContent = 'space-between';
+          el.style.alignItems = 'center';
+          el.innerHTML = `<div style="font-weight:600">${escapeHtml(product.name)} <span class="small" style="font-weight:400">x ${qty}</span></div>
+                          <div style="font-weight:700">${formatINR(lineTotal)}</div>`;
+          checkoutItemsEl.appendChild(el);
+        });
+        // Add grand total row
+        const tot = document.createElement('div');
+        tot.style.display='flex'; tot.style.justifyContent='space-between'; tot.style.marginTop='8px'; tot.style.fontWeight='700';
+        tot.innerHTML = `<div>Total</div><div>${formatINR(cartSubtotal())}</div>`;
+        checkoutItemsEl.appendChild(tot);
+      }
+
+      // Checkout form validation and button enabling
+      const checkoutForm = document.getElementById('checkoutForm');
+      const custName = document.getElementById('custName');
+      const custPhone = document.getElementById('custPhone');
+      const custAddr = document.getElementById('custAddr');
+
+      function validateCheckoutForm(){
+        const validName = custName.value.trim().length > 1;
+        const validPhone = /^[6-9]\d{9}$/.test(custPhone.value.trim()); // simple India 10-digit validation
+        const validAddr = custAddr.value.trim().length >= 10;
+        const ok = validName && validPhone && validAddr && cartCount()>0;
+        generatePdfBtn.disabled = !ok;
+        sendWhatsAppBtn.disabled = !ok;
+      }
+
+      // Attach validation listeners
+      [custName, custPhone, custAddr].forEach(inp => inp.addEventListener('input', validateCheckoutForm));
+
+      // Generate PDF using jsPDF (client-side)
+      // We must use the UMD exported object from jspdf
+      async function generateInvoicePDF(download = true){
+        // Collect order info
+        const items = getCartItemsDetailed();
+        if(items.length === 0) {
+          alert('Cart is empty.');
+          return null;
+        }
+        // Ensure form validated
+        const customer = {
+          name: custName.value.trim(),
+          phone: custPhone.value.trim(),
+          address: custAddr.value.trim()
+        };
+        if(!customer.name || !customer.phone || !customer.address){
+          alert('Please fill required customer details in checkout form.');
+          return null;
+        }
+
+        // Create PDF
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+
+        // Header: simple text-based logo
+        doc.setFont('Helvetica', 'bold');
+        doc.setFontSize(18);
+        doc.text(BUSINESS.name, 40, 60);
+        doc.setFontSize(10);
+        doc.setFont('Helvetica','normal');
+        doc.text(BUSINESS.slogan, 40, 78);
+        doc.setDrawColor(220);
+        doc.line(40, 86, 555, 86);
+
+        // Business details on right
+        doc.setFontSize(10);
+        doc.text(`Event: ${BUSINESS.dates}`, 400, 64);
+        doc.text(`Phone: ${BUSINESS.phone}`, 400, 78);
+        doc.text(`Address: ${BUSINESS.address}`, 400, 92, {maxWidth: 150});
+
+        // Customer details
+        doc.setFontSize(12);
+        doc.text('Invoice To:', 40, 120);
+        doc.setFontSize(10);
+        doc.text(`Name: ${customer.name}`, 40, 136);
+        doc.text(`Phone: ${customer.phone}`, 40, 152);
+        // address (wrap)
+        doc.text('Address:', 40, 168);
+        const splitAddr = doc.splitTextToSize(customer.address, 500);
+        doc.text(splitAddr, 40, 184);
+
+        // Items table header
+        let startY = 230 + (splitAddr.length - 1)*12;
+        doc.setFontSize(11);
+        doc.setFont('Helvetica','bold');
+        doc.text('Item', 40, startY);
+        doc.text('Qty', 320, startY);
+        doc.text('Unit', 370, startY);
+        doc.text('Line Total', 470, startY);
+        doc.setFont('Helvetica','normal');
+        doc.setDrawColor(220);
+        doc.line(40, startY + 6, 555, startY + 6);
+
+        // List items
+        let y = startY + 20;
+        items.forEach(it => {
+          doc.text(it.product.name, 40, y, {maxWidth: 260});
+          doc.text(String(it.qty), 320, y);
+          doc.text(formatINR(it.product.price), 370, y);
+          doc.text(formatINR(it.lineTotal), 470, y);
+          y += 18;
+          // add page if necessary
+          if(y > 760){
+            doc.addPage();
+            y = 60;
+          }
+        });
+
+        // Totals
+        const subtotal = cartSubtotal();
+        doc.setFont('Helvetica','bold');
+        doc.text('Grand Total:', 370, y + 18);
+        doc.text(formatINR(subtotal), 470, y + 18);
+
+        // Footer note
+        doc.setFontSize(9);
+        doc.setFont('Helvetica','normal');
+        doc.text('Thank you for shopping with Standard Fireworks — Happy Diwali!', 40, 800, {maxWidth: 520});
+
+        // Filename with timestamp
+        const ts = new Date().toISOString().replace(/[:.]/g,'-');
+        const filename = `StandardFireworks_Order_${ts}.pdf`;
+
+        if(download){
+          doc.save(filename);
+        }
+        return { doc, filename };
+      }
+
+      /******************************************************************
+       * WhatsApp deep link
+       ******************************************************************/
+      const sendViaWhatsAppPrefill = `Hi, I’ve placed an order through your online catalog. Please find the attached order PDF.`;
+      function openWhatsAppChat(){
+        // Build wa.me link (international number without +)
+        const number = BUSINESS.phone.replace(/\D/g,''); // ensure digits only
+        const url = `https://wa.me/${number}?text=${encodeURIComponent(sendViaWhatsAppPrefill)}`;
+        // open in new tab/window
+        window.open(url, '_blank', 'noopener');
+      }
+
+      /******************************************************************
+       * QR generation (qrcode.js)
+       ******************************************************************/
+      const qrInput = document.getElementById('qrInput');
+      const genQrBtn = document.getElementById('genQrBtn');
+      const qrPreview = document.getElementById('qrPreview');
+      const downloadQrBtn = document.getElementById('downloadQrBtn');
+      let currentQRCode = null;
+
+      genQrBtn.addEventListener('click', () => {
+        const url = (qrInput.value || '').trim();
+        if(!url){
+          alert('Please enter the hosted app URL (e.g., https://your-site.netlify.app)');
+          return;
+        }
+        // Clear preview
+        qrPreview.innerHTML = '';
+        // Use qrcode.js to create a QR
+        try{
+          currentQRCode = new QRCode(qrPreview, { text: url, width: 84, height: 84 });
+          downloadQrBtn.disabled = false;
+        }catch(e){
+          // Fallback: use free public API img
+          const img = document.createElement('img');
+          img.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}`;
+          img.alt = 'QR code';
+          img.width = 84; img.height = 84;
+          qrPreview.appendChild(img);
+          downloadQrBtn.disabled = false;
+        }
+      });
+
+      downloadQrBtn.addEventListener('click', () => {
+        // Try to extract canvas or img and download
+        // qrcode.js creates either <img> or <canvas> inside qrPreview
+        const canvas = qrPreview.querySelector('canvas');
+        const img = qrPreview.querySelector('img');
+        if(canvas){
+          const dataUrl = canvas.toDataURL('image/png');
+          const a = document.createElement('a');
+          a.href = dataUrl;
+          a.download = 'StandardFireworks_QR.png';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        } else if(img){
+          // fetch image src and download
+          const a = document.createElement('a');
+          a.href = img.src;
+          a.download = 'StandardFireworks_QR.png';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        } else {
+          alert('No QR to download. Generate first.');
+        }
+      });
+
+      /******************************************************************
+       * Wire up buttons & events
+       ******************************************************************/
+      // View catalog button scrolls to catalog
+      document.getElementById('viewCatalogBtn').addEventListener('click', ()=> {
+        document.querySelector('.catalog').scrollIntoView({behavior:'smooth'});
+      });
+
+      // Cart toggle focuses on cart (we keep cart visible since it's aside; just focus)
+      document.getElementById('cartToggle').addEventListener('click', ()=>{
+        const panel = document.getElementById('cartPanel');
+        panel.scrollIntoView({behavior:'smooth'});
+      });
+
+      // Checkout
+      checkoutBtn.addEventListener('click', openCheckout);
+      closeModal.addEventListener('click', closeCheckout);
+      modalBackdrop.addEventListener('click', (e)=> {
+        if(e.target === modalBackdrop) closeCheckout();
+      });
+
+      // Clear cart
+      clearCartBtn.addEventListener('click', ()=>{
+        if(confirm('Clear all items from your cart?')){
+          clearCart();
+        }
+      });
+
+      // Quick invoice (from aside) - will pop checkout to fill default empty customer? simply prompt for name
+      downloadInvoiceBtn.addEventListener('click', async ()=>{
+        if(cartCount() === 0) { alert('Cart is empty'); return; }
+        // Prompt basic details (name, phone, address)
+        const name = prompt('Enter customer name for invoice', 'Customer');
+        if(!name) return;
+        const phone = prompt('Enter customer phone (10 digits)', '');
+        if(!phone) return;
+        const address = prompt('Enter delivery address', 'Address');
+        if(!address) return;
+
+        // Temporarily fill checkout inputs to use the generate function (which also validates)
+        custName.value = name;
+        custPhone.value = phone;
+        custAddr.value = address;
+        validateCheckoutForm();
+        await generateInvoicePDF(true);
+        alert('Invoice downloaded. You can now share it via WhatsApp (manually attach).');
+      });
+
+      // Generate PDF from modal button
+      generatePdfBtn.addEventListener('click', async ()=>{
+        const res = await generateInvoicePDF(true);
+        if(res) {
+          alert('Invoice downloaded: ' + res.filename);
+        }
+      });
+
+      // WhatsApp: generate pdf first, then open chat
+      sendWhatsAppBtn.addEventListener('click', async ()=>{
+        // Generate invoice & download first
+        const res = await generateInvoicePDF(true);
+        if(res){
+          // open WhatsApp chat with prefilled text
+          openWhatsAppChat();
+          // UI note: user must attach PDF manually in WhatsApp
+        }
+      });
+
+      // Small keyboard accessibility: Escape closes modal
+      document.addEventListener('keydown', (e)=>{
+        if(e.key === 'Escape'){
+          if(modalBackdrop.style.display === 'flex') closeCheckout();
+        }
+      });
+
+      // Simple utility to escape HTML for inserting into DOM strings
+      function escapeHtml(str){
+        if(!str) return '';
+        return String(str).replace(/[&<>"']/g, function(m){
+          return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]);
+        });
+      }
+
+      // Initial render
+      renderProducts();
+      renderCart();
+
+      // Observe localStorage changes across tabs (sync)
+      window.addEventListener('storage', (e)=>{
+        if(e.key === STORAGE_KEY) {
+          cart = loadCart();
+          renderCart();
+        }
+      });
+
+      // Simple inline micro-animations and accessibility notes
+      // (No background tasks — everything runs on user actions)
+
+      /******************************************************************
+       * End of DOMContentLoaded
+       ******************************************************************/
+    });
+  </script>
+
+  <!-- Inline developer notes (visible to anyone inspecting source) -->
+  <!--
+    Important UI/behavior notes:
+    - WhatsApp deep links cannot automatically attach files. The flow implemented:
+      1) Generate & download the invoice PDF on the client using jsPDF.
+      2) Open the WhatsApp chat with a prefilled message via https://wa.me/NUMBER?text=...
+      3) User must manually attach the downloaded PDF in WhatsApp Web or Mobile when sending.
+
+    - PDF filename format: StandardFireworks_Order_<ISO-timestamp>.pdf
+    - Cart is persisted in localStorage key 'sf_cart_v1' so refreshing retains items.
+    - QR code generation uses qrcode.js. You can input your hosted URL and generate a QR, then download it.
+  -->
+</body>
+</html>
